@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .forms import ContactForm, EnrollmentForm, ProfileForm, RegistrationForm
-from .models import Announcement, Course, Instructor, StudentEnrollment, StudentProfile
+from .models import Announcement, ContactMessage, Course, Instructor, StudentEnrollment, StudentProfile
 
 logger = logging.getLogger(__name__)
 
@@ -146,19 +146,28 @@ def contact(request):
         form = ContactForm(request.POST)
         if form.is_valid():
             data = form.cleaned_data
+            enquiry = ContactMessage.objects.create(
+                name=data['name'],
+                email=data['email'],
+                subject=data['subject'],
+                message=data['message'],
+            )
             try:
-                EmailMessage(
+                sent = EmailMessage(
                     f"Website enquiry: {data['subject']}",
                     f"Name: {data['name']}\nEmail: {data['email']}\n\n{data['message']}",
                     to=[os.getenv('ACADEMY_CONTACT_EMAIL', 'hello@lizziestechacademy.com')],
                     reply_to=[data['email']],
                 ).send(fail_silently=False)
+                if sent:
+                    enquiry.email_delivered = True
+                    enquiry.save(update_fields=['email_delivered'])
+                else:
+                    logger.error('Contact enquiry %s was saved but email backend reported no delivery.', enquiry.pk)
             except Exception:
-                logger.exception('Unable to deliver academy contact enquiry')
-                messages.error(request, 'Your message could not be delivered right now. Please try again later.')
-            else:
-                messages.success(request, 'Your message has been sent.')
-                return redirect('contact')
+                logger.exception('Contact enquiry %s was saved but email notification failed.', enquiry.pk)
+            messages.success(request, 'Your enquiry has been received. Our team will follow up soon.')
+            return redirect('contact')
     else:
         form = ContactForm()
     return render(request, 'core/contact.html', {'form': form})
