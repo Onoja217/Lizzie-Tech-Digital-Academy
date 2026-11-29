@@ -1,5 +1,5 @@
 {% extends 'core/base.html' %}
 {% block title %}Sign in | Lizzie's Tech Digital Academy{% endblock %}
 {% block content %}
-<section class="account-page"><div class="shell account-grid"><div class="account-panel"><p class="eyebrow light">Student access</p><h1>Welcome back.</h1><p>Continue where you left off and manage your learning journey.</p></div><form class="account-form" method="post">{% csrf_token %}<h2>Sign in</h2>{{ form.as_p }}<button class="button button-gold button-full" type="submit">Sign in</button><p class="account-link">New to the academy? <a href="{% url 'register' %}">Create an account</a></p></form></div></section>
+<section class="account-page"><div class="shell account-grid"><div class="account-panel"><p class="eyebrow light">Student access</p><h1>Welcome back.</h1><p>Continue where you left off and manage your learning journey.</p></div><form class="account-form" method="post">{% csrf_token %}<h2>Sign in</h2>{{ form.as_p }}<button class="button button-gold button-full" type="submit">Sign in</button><p class="account-link"><a href="{% url 'password_reset' %}">Forgot your password?</a></p><p class="account-link">New to the academy? <a href="{% url 'register' %}">Create an account</a></p></form></div></section>
 {% endblock %}
