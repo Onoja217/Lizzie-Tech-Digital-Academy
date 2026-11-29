@@ -302,3 +302,38 @@ class AcademyPageTests(TestCase):
         download = self.client.get(reverse('course_material_download', args=[material.pk]))
         self.assertEqual(download.status_code, 302)
         self.assertEqual(download['Location'], material.external_url)
+
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_password_reset_sends_email_for_existing_account(self):
+        user = User.objects.create_user(
+            username='reset-student@example.com',
+            email='reset-student@example.com',
+            password='OldStrongPass!2026',
+        )
+        response = self.client.post(reverse('password_reset'), {
+            'email': user.email,
+        })
+        self.assertRedirects(response, reverse('password_reset_done'))
+        from django.core import mail
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('/reset/', mail.outbox[0].body)
+        self.assertIn('one hour', mail.outbox[0].body.lower())
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_password_reset_response_does_not_reveal_unknown_email(self):
+        response = self.client.post(reverse('password_reset'), {
+            'email': 'not-registered@example.com',
+        })
+        self.assertRedirects(response, reverse('password_reset_done'))
+        from django.core import mail
+        self.assertEqual(len(mail.outbox), 0)
+
+    @override_settings(AXES_FAILURE_LIMIT=2, AXES_COOLOFF_TIME=0.5)
+    def test_repeated_failed_logins_are_rate_limited(self):
+        for _ in range(3):
+            response = self.client.post(reverse('login'), {
+                'username': 'unknown-account@example.com',
+                'password': 'IncorrectPassword!2026',
+            })
+        self.assertEqual(response.status_code, 429)
