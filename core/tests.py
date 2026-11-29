@@ -217,3 +217,36 @@ class AcademyPageTests(TestCase):
         response = self.client.get(reverse('course_materials', args=[self.course.slug]))
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse('login'), response.url)
+
+    def test_http_external_course_material_is_not_redirected(self):
+        student = User.objects.create_user(username='http-resource-student', password='StrongPass!2026')
+        material = CourseMaterial.objects.create(
+            course=self.course,
+            title='Unsafe Resource',
+            external_url='http://learning.example.org/resource',
+        )
+        StudentEnrollment.objects.create(
+            student=student,
+            course=self.course,
+            status=StudentEnrollment.Status.ACTIVE,
+        )
+        self.client.login(username='http-resource-student', password='StrongPass!2026')
+        response = self.client.get(reverse('course_material_download', args=[material.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_file_download_redirects_through_authorized_view(self):
+        student = User.objects.create_user(username='file-resource-student', password='StrongPass!2026')
+        material = CourseMaterial.objects.create(
+            course=self.course,
+            title='Private PDF',
+            file='course-materials/private-guide.pdf',
+        )
+        StudentEnrollment.objects.create(
+            student=student,
+            course=self.course,
+            status=StudentEnrollment.Status.ACTIVE,
+        )
+        self.client.login(username='file-resource-student', password='StrongPass!2026')
+        response = self.client.get(reverse('course_material_download', args=[material.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], '/media/course-materials/private-guide.pdf')
