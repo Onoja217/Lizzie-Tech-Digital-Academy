@@ -68,7 +68,7 @@ def register(request):
             selected_course = form.cleaned_data.get('course')
             if selected_course:
                 StudentEnrollment.objects.get_or_create(student=user, course=selected_course)
-            login(request, user)
+            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             messages.success(request, "Welcome to Lizzie's Tech Digital Academy.")
             return redirect('dashboard')
     else:
