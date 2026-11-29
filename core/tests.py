@@ -83,7 +83,7 @@ class AcademyPageTests(TestCase):
 
     def test_authenticated_user_can_enrol(self):
         user = User.objects.create_user(username='student', email='student@example.com', password='StrongPass!2026')
-        self.client.login(username='student', password='StrongPass!2026')
+        self.client.force_login(user, backend='django.contrib.auth.backends.ModelBackend')
         response = self.client.post(reverse('course_enroll', args=[self.course.slug]))
         self.assertRedirects(response, reverse('dashboard'))
         self.assertTrue(StudentEnrollment.objects.filter(student=user, course=self.course).exists())
@@ -132,21 +132,21 @@ class AcademyPageTests(TestCase):
         )
         current_student = User.objects.create_user(username='current', password='StrongPass!2026')
         StudentEnrollment.objects.create(student=current_student, course=own_course)
-        self.client.login(username='current', password='StrongPass!2026')
+        self.client.force_login(current_student, backend='django.contrib.auth.backends.ModelBackend')
         response = self.client.get(reverse('dashboard'))
         self.assertContains(response, 'Python Basics')
         self.assertNotContains(response, self.course.title)
 
     def test_course_enrolment_rejects_get_without_creating_record(self):
         user = User.objects.create_user(username='get-student', password='StrongPass!2026')
-        self.client.login(username='get-student', password='StrongPass!2026')
+        self.client.force_login(user, backend='django.contrib.auth.backends.ModelBackend')
         response = self.client.get(reverse('course_enroll', args=[self.course.slug]))
         self.assertEqual(response.status_code, 405)
         self.assertFalse(StudentEnrollment.objects.filter(student=user, course=self.course).exists())
 
     def test_course_enrolment_accepts_post(self):
         user = User.objects.create_user(username='post-student', password='StrongPass!2026')
-        self.client.login(username='post-student', password='StrongPass!2026')
+        self.client.force_login(user, backend='django.contrib.auth.backends.ModelBackend')
         response = self.client.post(reverse('course_enroll', args=[self.course.slug]))
         self.assertRedirects(response, reverse('dashboard'))
         self.assertTrue(StudentEnrollment.objects.filter(student=user, course=self.course).exists())
@@ -158,7 +158,7 @@ class AcademyPageTests(TestCase):
             title='Week One Notes',
             external_url='https://learning.example.org/week-one',
         )
-        self.client.login(username='materials-student', password='StrongPass!2026')
+        self.client.force_login(student, backend='django.contrib.auth.backends.ModelBackend')
         materials_url = reverse('course_materials', args=[self.course.slug])
         self.assertEqual(self.client.get(materials_url).status_code, 404)
 
@@ -184,7 +184,7 @@ class AcademyPageTests(TestCase):
             external_url='https://learning.example.org/week-one',
         )
         download_url = reverse('course_material_download', args=[material.pk])
-        self.client.login(username='resource-student', password='StrongPass!2026')
+        self.client.force_login(student, backend='django.contrib.auth.backends.ModelBackend')
         self.assertEqual(self.client.get(download_url).status_code, 404)
 
         StudentEnrollment.objects.create(
@@ -208,7 +208,7 @@ class AcademyPageTests(TestCase):
             course=self.course,
             status=StudentEnrollment.Status.COMPLETED,
         )
-        self.client.login(username='completed-student', password='StrongPass!2026')
+        self.client.force_login(student, backend='django.contrib.auth.backends.ModelBackend')
         response = self.client.get(reverse('course_materials', args=[self.course.slug]))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Revision Guide')
@@ -230,7 +230,7 @@ class AcademyPageTests(TestCase):
             course=self.course,
             status=StudentEnrollment.Status.ACTIVE,
         )
-        self.client.login(username='http-resource-student', password='StrongPass!2026')
+        self.client.force_login(student, backend='django.contrib.auth.backends.ModelBackend')
         response = self.client.get(reverse('course_material_download', args=[material.pk]))
         self.assertEqual(response.status_code, 404)
 
@@ -246,7 +246,7 @@ class AcademyPageTests(TestCase):
             course=self.course,
             status=StudentEnrollment.Status.ACTIVE,
         )
-        self.client.login(username='file-resource-student', password='StrongPass!2026')
+        self.client.force_login(student, backend='django.contrib.auth.backends.ModelBackend')
         response = self.client.get(reverse('course_material_download', args=[material.pk]))
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response['Location'], '/media/course-materials/private-guide.pdf')
@@ -272,7 +272,7 @@ class AcademyPageTests(TestCase):
             course=self.course,
             status=StudentEnrollment.Status.ACTIVE,
         )
-        self.client.login(username='cross-course-student', password='StrongPass!2026')
+        self.client.force_login(student, backend='django.contrib.auth.backends.ModelBackend')
 
         self.assertEqual(
             self.client.get(reverse('course_materials', args=[other_course.slug])).status_code,
@@ -294,7 +294,7 @@ class AcademyPageTests(TestCase):
             password='StrongPass!2026',
             is_staff=True,
         )
-        self.client.login(username='academy-staff', password='StrongPass!2026')
+        self.client.force_login(staff, backend='django.contrib.auth.backends.ModelBackend')
 
         response = self.client.get(reverse('course_materials', args=[self.course.slug]))
         self.assertEqual(response.status_code, 200)
