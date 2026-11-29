@@ -178,7 +178,7 @@ class ContactMessage(models.Model):
     email = models.EmailField()
     subject = models.CharField(max_length=160)
     message = models.TextField()
-    email_delivered = models.BooleanField(default=False)
+    notification_accepted = models.BooleanField(default=False, help_text='Whether the configured email backend accepted the notification for sending.')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
