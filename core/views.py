@@ -10,7 +10,45 @@ from .forms import ContactForm, EnrollmentForm, ProfileForm, RegistrationForm
 from .models import Announcement, Course, Instructor, StudentEnrollment, StudentProfile
 
 
+def ensure_academy_seed():
+    if Course.objects.filter(published=True).exists():
+        return
+
+    instructor, _ = Instructor.objects.get_or_create(
+        name='Lizzie Morgan',
+        defaults={
+            'role': 'Founder & Digital Skills Instructor',
+            'bio': 'Lizzie helps learners build practical confidence with modern digital tools.',
+        },
+    )
+    programmes = (
+        ('Affiliate Marketing', 'affiliate-marketing', 'Marketing', 'Learn how affiliate programmes work and create transparent, compliant promotional strategies.', '6 weeks'),
+        ('Digital Marketing', 'digital-marketing', 'Marketing', 'Build practical foundations in campaign planning, content, email, and audience engagement.', '8 weeks'),
+        ('Content Creation', 'content-creation', 'Creative', 'Create useful digital content for brands, communities, and online audiences.', '6 weeks'),
+        ('Social Media Marketing', 'social-media-marketing', 'Marketing', 'Develop a focused social media strategy and publish with purpose.', '8 weeks'),
+        ('Freelancing Skills', 'freelancing-skills', 'Career', 'Prepare for freelance work, client communication, proposals, and professional delivery.', '6 weeks'),
+        ('E-commerce', 'e-commerce', 'Business', 'Learn the foundations of a credible online store and customer experience.', '8 weeks'),
+    )
+    for title, slug, category, description, duration in programmes:
+        Course.objects.update_or_create(
+            slug=slug,
+            defaults={
+                'title': title,
+                'category': category,
+                'short_description': description,
+                'description': description + ' This programme combines clear instruction with practical, guided activities.',
+                'instructor': instructor,
+                'duration': duration,
+                'level': 'beginner',
+                'format': 'Live online',
+                'featured': True,
+                'published': True,
+            },
+        )
+
+
 def home(request):
+    ensure_academy_seed()
     featured_courses = Course.objects.filter(published=True, featured=True)[:3]
     if not featured_courses:
         featured_courses = Course.objects.filter(published=True)[:3]
@@ -22,6 +60,7 @@ def home(request):
 
 
 def course_list(request):
+    ensure_academy_seed()
     courses = Course.objects.filter(published=True)
     category = request.GET.get('category', '').strip()
     level = request.GET.get('level', '').strip()
