@@ -4,7 +4,7 @@ from core.models import Course, Instructor
 
 
 class Command(BaseCommand):
-    help = 'Seed academy courses and configure the primary administrator.'
+    help = 'Seed the initial academy instructor and course catalogue.'
 
     def handle(self, *args, **options):
         instructor, _ = Instructor.objects.get_or_create(
