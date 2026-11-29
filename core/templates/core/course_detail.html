@@ -42,7 +42,7 @@
         <button class="button button-gold button-full" type="submit">Send enquiry</button>
       </form>
       {% if user.is_authenticated %}
-      <a class="button button-outline button-full" href="{% url 'course_enroll' course.slug %}">Add to my dashboard</a>
+      <form method="post" action="{% url 'course_enroll' course.slug %}">{% csrf_token %}<button class="button button-outline button-full" type="submit">Add to my dashboard</button></form>
       {% else %}
       <a class="button button-outline button-full" href="{% url 'register' %}">Create account to enrol</a>
       {% endif %}
