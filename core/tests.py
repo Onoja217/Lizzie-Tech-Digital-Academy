@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import ContactMessage, Course, Enrollment, Instructor, StudentEnrollment
+from .models import ContactMessage, Course, CourseMaterial, Enrollment, Instructor, StudentEnrollment
 
 
 class AcademyPageTests(TestCase):
@@ -150,3 +150,70 @@ class AcademyPageTests(TestCase):
         response = self.client.post(reverse('course_enroll', args=[self.course.slug]))
         self.assertRedirects(response, reverse('dashboard'))
         self.assertTrue(StudentEnrollment.objects.filter(student=user, course=self.course).exists())
+
+    def test_course_materials_require_active_or_completed_enrolment(self):
+        student = User.objects.create_user(username='materials-student', password='StrongPass!2026')
+        material = CourseMaterial.objects.create(
+            course=self.course,
+            title='Week One Notes',
+            external_url='https://learning.example.org/week-one',
+        )
+        self.client.login(username='materials-student', password='StrongPass!2026')
+        materials_url = reverse('course_materials', args=[self.course.slug])
+        self.assertEqual(self.client.get(materials_url).status_code, 404)
+
+        StudentEnrollment.objects.create(
+            student=student,
+            course=self.course,
+            status=StudentEnrollment.Status.PENDING,
+        )
+        self.assertEqual(self.client.get(materials_url).status_code, 404)
+
+        enrollment = StudentEnrollment.objects.get(student=student, course=self.course)
+        enrollment.status = StudentEnrollment.Status.ACTIVE
+        enrollment.save(update_fields=['status'])
+        response = self.client.get(materials_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, material.title)
+
+    def test_course_material_download_requires_enrolment_and_redirects_to_https_resource(self):
+        student = User.objects.create_user(username='resource-student', password='StrongPass!2026')
+        material = CourseMaterial.objects.create(
+            course=self.course,
+            title='Week One Notes',
+            external_url='https://learning.example.org/week-one',
+        )
+        download_url = reverse('course_material_download', args=[material.pk])
+        self.client.login(username='resource-student', password='StrongPass!2026')
+        self.assertEqual(self.client.get(download_url).status_code, 404)
+
+        StudentEnrollment.objects.create(
+            student=student,
+            course=self.course,
+            status=StudentEnrollment.Status.ACTIVE,
+        )
+        response = self.client.get(download_url)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], material.external_url)
+
+    def test_completed_students_can_access_course_materials(self):
+        student = User.objects.create_user(username='completed-student', password='StrongPass!2026')
+        CourseMaterial.objects.create(
+            course=self.course,
+            title='Revision Guide',
+            external_url='https://learning.example.org/revision',
+        )
+        StudentEnrollment.objects.create(
+            student=student,
+            course=self.course,
+            status=StudentEnrollment.Status.COMPLETED,
+        )
+        self.client.login(username='completed-student', password='StrongPass!2026')
+        response = self.client.get(reverse('course_materials', args=[self.course.slug]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Revision Guide')
+
+    def test_course_materials_redirect_anonymous_visitors_to_login(self):
+        response = self.client.get(reverse('course_materials', args=[self.course.slug]))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('login'), response.url)
