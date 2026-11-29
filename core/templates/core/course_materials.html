@@ -1,0 +1,35 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ course.title }} Learning Materials | Lizzie's Tech{% endblock %}
+{% block content %}
+<section class="dashboard">
+  <div class="shell">
+    <div class="dashboard-heading">
+      <div>
+        <p class="eyebrow">Your learning resources</p>
+        <h1>{{ course.title }}</h1>
+        <p>Course materials are available to enrolled students.</p>
+      </div>
+      <a class="button button-outline" href="{% url 'dashboard' %}">Back to dashboard</a>
+    </div>
+    <div class="dashboard-grid">
+      <div>
+        <h2>Materials</h2>
+        {% for material in materials %}
+          <article class="progress-card">
+            <div>
+              <h3>{{ material.title }}</h3>
+              <p class="course-meta">Course resource</p>
+            </div>
+            <a class="button button-gold" href="{% url 'course_material_download' material.pk %}">Open material</a>
+          </article>
+        {% empty %}
+          <div class="empty-state full">
+            <h3>No materials published yet</h3>
+            <p>Your instructor has not added learning resources for this course.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
