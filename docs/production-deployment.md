@@ -44,3 +44,13 @@ Do not enable HSTS preload or include-subdomains until every affected hostname i
 - Add rate limiting/abuse controls, password-reset and account-recovery flows, monitoring, and audit logging.
 - Verify the academy's official domain, contact details, policies, course descriptions, and all public claims with the owner.
 - Obtain an independent security review before removing Draft status or merging.
+
+
+## Account security and recovery
+
+- The sign-in endpoint uses django-axes with database-backed failed-attempt tracking. Five failed attempts for the same username/IP combination trigger a 30-minute lockout; successful authentication resets the failure state.
+- The Axes tables are created by the normal Django migration process. Include the Axes migrations in the same reviewed release migration step before deploying code that enables the middleware.
+- Password recovery uses Django's built-in password-reset flow. Reset links are single-use and expire after one hour. Configure and verify SMTP (DJANGO_EMAIL_HOST, DJANGO_EMAIL_PORT, DJANGO_EMAIL_HOST_USER, DJANGO_EMAIL_HOST_PASSWORD, DJANGO_DEFAULT_FROM_EMAIL) before enabling account recovery for students.
+- Keep the reset email generic: the public response does not disclose whether an email address has an account.
+- Verify that the configured proxy forwards the real client IP correctly before relying on IP-based lockout behavior. Do not trust arbitrary client-supplied forwarding headers; configure trusted proxy handling at the hosting layer.
+- Login throttling does not rate-limit registration or contact submissions. Add edge/WAF or shared-backend rate limiting and spam controls for those public forms before broad public launch.
