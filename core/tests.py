@@ -1,8 +1,10 @@
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Course, Enrollment, Instructor, StudentEnrollment
+from .models import ContactMessage, Course, Enrollment, Instructor, StudentEnrollment
 
 
 class AcademyPageTests(TestCase):
@@ -92,7 +94,7 @@ class AcademyPageTests(TestCase):
         self.assertEqual(self.client.get(reverse('robots')).status_code, 200)
         self.assertEqual(self.client.get(reverse('django.contrib.sitemaps.views.sitemap')).status_code, 200)
 
-    def test_contact_page_accepts_valid_submission(self):
+    def test_contact_page_persists_valid_submission(self):
         response = self.client.post(reverse('contact'), {
             'name': 'Grace Student',
             'email': 'grace@example.com',
@@ -100,6 +102,40 @@ class AcademyPageTests(TestCase):
             'message': 'Please send programme details.',
         })
         self.assertRedirects(response, reverse('contact'))
+        enquiry = ContactMessage.objects.get(email='grace@example.com')
+        self.assertEqual(enquiry.subject, 'Course information')
+        self.assertTrue(enquiry.email_delivered)
+
+    @patch('core.views.EmailMessage.send', side_effect=OSError('SMTP unavailable'))
+    def test_contact_submission_is_saved_when_email_fails(self, mocked_send):
+        response = self.client.post(reverse('contact'), {
+            'name': 'Grace Student',
+            'email': 'grace@example.com',
+            'subject': 'Course information',
+            'message': 'Please send programme details.',
+        })
+        self.assertRedirects(response, reverse('contact'))
+        enquiry = ContactMessage.objects.get(email='grace@example.com')
+        self.assertFalse(enquiry.email_delivered)
+        self.assertEqual(ContactMessage.objects.count(), 1)
+
+    def test_dashboard_only_shows_current_students_enrolments(self):
+        another_student = User.objects.create_user(username='another', password='StrongPass!2026')
+        StudentEnrollment.objects.create(student=another_student, course=self.course)
+        own_course = Course.objects.create(
+            title='Python Basics',
+            slug='python-basics',
+            category='Development',
+            short_description='Learn Python basics.',
+            description='Python course.',
+            duration='4 weeks',
+        )
+        current_student = User.objects.create_user(username='current', password='StrongPass!2026')
+        StudentEnrollment.objects.create(student=current_student, course=own_course)
+        self.client.login(username='current', password='StrongPass!2026')
+        response = self.client.get(reverse('dashboard'))
+        self.assertContains(response, 'Python Basics')
+        self.assertNotContains(response, self.course.title)
 
     def test_course_enrolment_rejects_get_without_creating_record(self):
         user = User.objects.create_user(username='get-student', password='StrongPass!2026')
