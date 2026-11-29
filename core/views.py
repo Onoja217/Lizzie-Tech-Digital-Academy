@@ -5,12 +5,13 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.mail import EmailMessage
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
+from urllib.parse import urlsplit
 from django.views.decorators.http import require_POST
 
 from .forms import ContactForm, EnrollmentForm, ProfileForm, RegistrationForm
-from .models import Announcement, ContactMessage, Course, Instructor, StudentEnrollment, StudentProfile
+from .models import Announcement, ContactMessage, Course, CourseMaterial, Instructor, StudentEnrollment, StudentProfile
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +113,44 @@ def enroll(request, slug):
     else:
         messages.info(request, f'You are already enrolled in {course.title}.')
     return redirect('dashboard')
+
+def _has_course_material_access(user, course):
+    if user.is_staff or user.is_superuser:
+        return True
+    return StudentEnrollment.objects.filter(
+        student=user,
+        course=course,
+        status__in=[StudentEnrollment.Status.ACTIVE, StudentEnrollment.Status.COMPLETED],
+    ).exists()
+
+
+@login_required
+def course_materials(request, slug):
+    course = get_object_or_404(Course, slug=slug, published=True)
+    if not _has_course_material_access(request.user, course):
+        raise Http404
+    materials = CourseMaterial.objects.filter(course=course).order_by('order', 'title')
+    return render(request, 'core/course_materials.html', {
+        'course': course,
+        'materials': materials,
+    })
+
+
+@login_required
+def course_material_download(request, material_id):
+    material = get_object_or_404(
+        CourseMaterial.objects.select_related('course'),
+        pk=material_id,
+    )
+    if not _has_course_material_access(request.user, material.course):
+        raise Http404
+    if material.file:
+        # Private R2 storage returns a short-lived signed URL.
+        return HttpResponseRedirect(material.file.url)
+    parsed_url = urlsplit(material.external_url)
+    if parsed_url.scheme == 'https' and parsed_url.netloc:
+        return HttpResponseRedirect(material.external_url)
+    raise Http404
 
 
 def robots(request):
