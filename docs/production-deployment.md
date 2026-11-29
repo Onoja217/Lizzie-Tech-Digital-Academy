@@ -48,7 +48,7 @@ Do not enable HSTS preload or include-subdomains until every affected hostname i
 
 ## Account security and recovery
 
-- The sign-in endpoint uses django-axes with database-backed failed-attempt tracking. Five failed attempts for the same username/IP combination trigger a 30-minute lockout; successful authentication resets the failure state.
+- The sign-in endpoint uses django-axes with database-backed failed-attempt tracking. Five failed attempts for the same username AND IP combination trigger a 30-minute lockout; successful authentication resets the failure state.
 - The Axes tables are created by the normal Django migration process. Include the Axes migrations in the same reviewed release migration step before deploying code that enables the middleware.
 - Password recovery uses Django's built-in password-reset flow. Reset links are single-use and expire after one hour. Configure and verify SMTP (DJANGO_EMAIL_HOST, DJANGO_EMAIL_PORT, DJANGO_EMAIL_HOST_USER, DJANGO_EMAIL_HOST_PASSWORD, DJANGO_DEFAULT_FROM_EMAIL) before enabling account recovery for students.
 - Keep the reset email generic: the public response does not disclose whether an email address has an account.
