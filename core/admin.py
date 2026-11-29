@@ -69,7 +69,7 @@ class EnrollmentAdmin(admin.ModelAdmin):
 
 @admin.register(ContactMessage)
 class ContactMessageAdmin(admin.ModelAdmin):
-    list_display = ('subject', 'name', 'email', 'email_delivered', 'created_at')
+    list_display = ('subject', 'name', 'email', 'notification_accepted', 'created_at')
     list_filter = ('email_delivered', 'created_at')
     search_fields = ('subject', 'name', 'email', 'message')
     readonly_fields = ('name', 'email', 'subject', 'message', 'created_at', 'email_delivered')
