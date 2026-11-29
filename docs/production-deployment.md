@@ -41,7 +41,7 @@ Do not enable HSTS preload or include-subdomains until every affected hostname i
 - Create and test a non-production R2 bucket.
 - Confirm the chosen production database's backup retention and complete a restore drill.
 - Establish a controlled migration runner and release rollback procedure.
-- Add rate limiting/abuse controls, password-reset and account-recovery flows, monitoring, and audit logging.
+- Add registration/contact-form abuse controls, operational monitoring, and audit logging.
 - Verify the academy's official domain, contact details, policies, course descriptions, and all public claims with the owner.
 - Obtain an independent security review before removing Draft status or merging.
 
