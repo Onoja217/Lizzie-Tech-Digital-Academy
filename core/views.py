@@ -160,8 +160,8 @@ def contact(request):
                     reply_to=[data['email']],
                 ).send(fail_silently=False)
                 if sent:
-                    enquiry.email_delivered = True
-                    enquiry.save(update_fields=['email_delivered'])
+                    enquiry.notification_accepted = True
+                    enquiry.save(update_fields=['notification_accepted'])
                 else:
                     logger.error('Contact enquiry %s was saved but email backend reported no delivery.', enquiry.pk)
             except Exception:
