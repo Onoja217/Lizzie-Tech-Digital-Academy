@@ -1,0 +1,102 @@
+from django.contrib.auth.models import User
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import Course, Enrollment, Instructor, StudentEnrollment
+
+
+class AcademyPageTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.instructor = Instructor.objects.create(
+            name='Lizzie Morgan',
+            role='Founder & Instructor',
+            bio='Digital skills educator.',
+        )
+        cls.course = Course.objects.create(
+            title='Web Development Foundations',
+            slug='web-development-foundations',
+            category='Development',
+            short_description='Build responsive websites.',
+            description='Learn HTML, CSS, and JavaScript.',
+            instructor=cls.instructor,
+            level=Course.Level.BEGINNER,
+            duration='8 weeks',
+            format='Live online',
+            featured=True,
+        )
+
+    def test_home_page_lists_featured_course(self):
+        response = self.client.get(reverse('home'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.course.title)
+
+    def test_course_list_filter(self):
+        response = self.client.get(reverse('course_list'), {'category': 'Development'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.course.title)
+
+    def test_course_detail_page(self):
+        response = self.client.get(self.course.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Enquire about this course')
+
+    def test_unpublished_course_returns_404(self):
+        self.course.published = False
+        self.course.save()
+        response = self.client.get(self.course.get_absolute_url())
+        self.assertEqual(response.status_code, 404)
+
+    def test_enquiry_creates_record(self):
+        response = self.client.post(self.course.get_absolute_url(), {
+            'name': 'Ada Student',
+            'email': 'ada@example.com',
+            'phone': '555-0100',
+            'message': 'I would like to join.',
+        })
+        self.assertRedirects(response, self.course.get_absolute_url())
+        self.assertTrue(Enrollment.objects.filter(
+            course=self.course,
+            email='ada@example.com',
+        ).exists())
+
+    def test_dashboard_requires_login(self):
+        response = self.client.get(reverse('dashboard'))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('login'), response.url)
+
+    def test_registration_creates_student_and_profile(self):
+        response = self.client.post(reverse('register'), {
+            'full_name': 'Ada Lovelace',
+            'email': 'ada.student@example.com',
+            'phone': '555-0101',
+            'course': self.course.pk,
+            'password1': 'StrongStudentPass!2026',
+            'password2': 'StrongStudentPass!2026',
+        })
+        self.assertRedirects(response, reverse('dashboard'))
+        user = User.objects.get(email='ada.student@example.com')
+        self.assertTrue(hasattr(user, 'academy_profile'))
+        self.assertTrue(StudentEnrollment.objects.filter(student=user, course=self.course).exists())
+
+    def test_authenticated_user_can_enrol(self):
+        user = User.objects.create_user(username='student', email='student@example.com', password='StrongPass!2026')
+        self.client.login(username='student', password='StrongPass!2026')
+        response = self.client.get(reverse('course_enroll', args=[self.course.slug]))
+        self.assertRedirects(response, reverse('dashboard'))
+        self.assertTrue(StudentEnrollment.objects.filter(student=user, course=self.course).exists())
+
+    def test_opportunities_faq_and_seo_endpoints(self):
+        self.assertEqual(self.client.get(reverse('opportunities')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('faq')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('robots')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('django.contrib.sitemaps.views.sitemap')).status_code, 200)
+
+    def test_contact_page_accepts_valid_submission(self):
+        response = self.client.post(reverse('contact'), {
+            'name': 'Grace Student',
+            'email': 'grace@example.com',
+            'subject': 'Course information',
+            'message': 'Please send programme details.',
+        })
+        self.assertRedirects(response, reverse('contact'))

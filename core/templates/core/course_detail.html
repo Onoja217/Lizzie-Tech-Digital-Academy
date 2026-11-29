@@ -1,0 +1,52 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ course.title }} | Lizzie's Tech{% endblock %}
+{% block content %}
+<section class="course-hero">
+  <div class="shell course-hero-grid">
+    <div>
+      <p class="eyebrow">{{ course.category }}</p>
+      <h1>{{ course.title }}</h1>
+      <p class="course-lead">{{ course.short_description }}</p>
+      <div class="course-facts"><span>{{ course.get_level_display }}</span><span>{{ course.duration }}</span><span>{{ course.format }}</span></div>
+    </div>
+    <div class="course-hero-media">
+      {% if course.promo_video %}
+      <video controls preload="metadata" poster="{% if course.thumbnail %}{{ course.thumbnail.url }}{% elif course.image_url %}{{ course.image_url }}{% endif %}"><source src="{{ course.promo_video.url }}" type="video/mp4">Your browser does not support video playback.</video>
+      {% elif course.promo_video_url %}
+      <iframe src="{{ course.promo_video_url }}" title="{{ course.title }} preview" loading="lazy" allowfullscreen></iframe>
+      {% elif course.thumbnail %}<img src="{{ course.thumbnail.url }}" alt="{{ course.title }}">
+      {% elif course.image_url %}<img src="{{ course.image_url }}" alt="{{ course.title }}">
+      {% else %}<div class="image-fallback tall">{{ course.category|slice:':1' }}</div>{% endif %}
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="shell detail-grid">
+    <div class="detail-copy">
+      <h2>About this course</h2>
+      <p>{{ course.description|linebreaksbr }}</p>
+      {% if course.learning_outcomes %}<h2>Learning outcomes</h2><p>{{ course.learning_outcomes|linebreaksbr }}</p>{% endif %}
+      {% if course.lessons.all %}
+      <h2>What you'll learn</h2>
+      <ol class="lesson-list">
+        {% for lesson in course.lessons.all %}<li><span>{{ forloop.counter|stringformat:'02d' }}</span><strong>{{ lesson.title }}</strong>{% if lesson.duration %}<small>{{ lesson.duration }}</small>{% endif %}</li>{% endfor %}
+      </ol>
+      {% endif %}
+    </div>
+    <aside class="enquiry-panel">
+      <p class="eyebrow">Take the next step</p>
+      <h2>Enquire about this course</h2>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="button button-gold button-full" type="submit">Send enquiry</button>
+      </form>
+      {% if user.is_authenticated %}
+      <a class="button button-outline button-full" href="{% url 'course_enroll' course.slug %}">Add to my dashboard</a>
+      {% else %}
+      <a class="button button-outline button-full" href="{% url 'register' %}">Create account to enrol</a>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}

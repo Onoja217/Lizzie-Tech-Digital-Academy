@@ -1,0 +1,5 @@
+{% extends 'core/base.html' %}
+{% block title %}Account settings | Lizzie's Tech{% endblock %}
+{% block content %}
+<section class="section"><div class="shell profile-layout"><aside class="profile-nav"><h2>Account</h2><a href="{% url 'dashboard' %}">Dashboard</a><a class="active" href="{% url 'profile' %}">Profile settings</a></aside><form class="account-form profile-form" method="post">{% csrf_token %}<p class="eyebrow">Personal information</p><h1>Profile settings</h1>{{ form.as_p }}<button class="button button-gold" type="submit">Save changes</button></form></div></section>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends 'core/base.html' %}
+{% block title %}Frequently Asked Questions | Lizzie's Tech{% endblock %}
+{% block content %}
+<section class="page-header"><div class="shell"><p class="eyebrow">Support</p><h1>Frequently asked questions</h1></div></section>
+<section class="section"><div class="shell faq-list">{% for question, answer in faqs %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}</div></section>
+{% endblock %}

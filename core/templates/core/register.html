@@ -1,0 +1,5 @@
+{% extends 'core/base.html' %}
+{% block title %}Register | Lizzie's Tech Digital Academy{% endblock %}
+{% block content %}
+<section class="account-page"><div class="shell account-grid"><div class="account-panel"><p class="eyebrow light">Join the academy</p><h1>Start learning with purpose.</h1><p>Create your account and choose a programme. Your dashboard will keep everything in one place.</p></div><form class="account-form" method="post">{% csrf_token %}<h2>Create your account</h2>{{ form.as_p }}<button class="button button-gold button-full" type="submit">Create account</button><p class="account-link">Already registered? <a href="{% url 'login' %}">Sign in</a></p></form></div></section>
+{% endblock %}

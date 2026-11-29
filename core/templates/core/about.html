@@ -1,0 +1,11 @@
+{% extends 'core/base.html' %}
+{% block title %}About | Lizzie's Tech Digital Academy{% endblock %}
+{% block content %}
+<section class="page-header"><div class="shell"><p class="eyebrow">About us</p><h1>Technology education with purpose</h1><p>We help people learn useful digital skills and use them with confidence.</p></div></section>
+<section class="section"><div class="shell about-grid">
+  <div><p class="eyebrow">Why Lizzie's Tech</p><h2>Learning should feel practical, personal, and possible.</h2></div>
+  <div class="about-copy"><p>Lizzie's Tech Digital Academy makes technology education accessible through clear teaching, hands-on projects, and supportive guidance.</p><p>Our programs focus on the skills people need to study, work, launch ideas, and adapt in a changing digital world.</p></div>
+</div></section>
+<section class="section values-section"><div class="shell"><p class="eyebrow">What guides us</p><div class="values-grid"><article><span>01</span><h3>Clarity</h3><p>Complex ideas are taught in clear, practical steps.</p></article><article><span>02</span><h3>Practice</h3><p>Students learn by building, testing, and improving.</p></article><article><span>03</span><h3>Confidence</h3><p>Every learner deserves patient feedback and real support.</p></article></div></div></section>
+{% if instructors %}<section class="section"><div class="shell"><div class="section-heading"><div><p class="eyebrow">People</p><h2>Your instructors</h2></div></div><div class="instructor-grid">{% for instructor in instructors %}<article><div class="instructor-image">{% if instructor.image %}<img src="{{ instructor.image.url }}" alt="{{ instructor.name }}" loading="lazy">{% elif instructor.image_url %}<img src="{{ instructor.image_url }}" alt="{{ instructor.name }}" loading="lazy">{% else %}<span>{{ instructor.name|slice:':1' }}</span>{% endif %}</div><h3>{{ instructor.name }}</h3><p>{{ instructor.role }}</p></article>{% endfor %}</div></div></section>{% endif %}
+{% endblock %}

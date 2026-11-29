@@ -1,0 +1,9 @@
+{% extends 'core/base.html' %}
+{% block title %}Contact | Lizzie's Tech Digital Academy{% endblock %}
+{% block content %}
+<section class="page-header"><div class="shell"><p class="eyebrow">Contact</p><h1>Let's talk</h1><p>Ask about courses, cohorts, partnerships, or private training.</p></div></section>
+<section class="section"><div class="shell contact-grid">
+  <div class="contact-details"><p class="eyebrow">Get in touch</p><h2>We'd love to help you choose the right path.</h2><a href="mailto:hello@lizziestechacademy.com">hello@lizziestechacademy.com</a></div>
+  <form class="contact-form" method="post">{% csrf_token %}{{ form.as_p }}<button class="button button-dark" type="submit">Send message</button></form>
+</div></section>
+{% endblock %}

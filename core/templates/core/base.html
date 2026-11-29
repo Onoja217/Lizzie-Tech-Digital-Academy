@@ -1,0 +1,84 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Lizzie's Tech Digital Academy{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Practical technology training for people ready to build, launch, and grow.{% endblock %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'core/site.css' %}">
+  <link rel="stylesheet" href="{% static 'core/premium.css' %}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lizzie's Tech Digital Academy">
+  <meta property="og:title" content="{% block og_title %}Lizzie's Tech Digital Academy{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Practical digital skills for work, business, and the future.{% endblock %}">
+  <meta name="theme-color" content="#090d0a">
+  {% if academy_settings.logo %}<link rel="icon" href="{{ academy_settings.logo.url }}" type="image/png">{% endif %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell nav-wrap">
+      <a class="brand" href="{% url 'home' %}" aria-label="Lizzie's Tech Digital Academy home">
+        {% if academy_settings.logo %}<img class="brand-logo" src="{{ academy_settings.logo.url }}" alt="Lizzie's Tech Digital Academy">{% endif %}
+      </a>
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" data-nav-toggle>
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="main-nav" data-nav>
+        <a href="{% url 'course_list' %}">Courses</a>
+        <a href="{% url 'opportunities' %}">Opportunities</a>
+        <a href="{% url 'about' %}">About</a>
+        <a href="{% url 'contact' %}">Contact</a>
+        {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}">Dashboard</a>
+        <a class="button button-small button-gold" href="{% url 'logout' %}">Sign out</a>
+        {% else %}
+        <a href="{% url 'login' %}">Sign in</a>
+        <a class="button button-small button-gold" href="{% url 'register' %}">Join the Academy</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="shell message-stack">
+      {% for message in messages %}<div class="message">{{ message }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="site-footer">
+    <div class="shell footer-grid">
+      <div>
+        <a class="brand brand-light" href="{% url 'home' %}">{% if academy_settings.logo %}<img class="brand-logo footer-logo" src="{{ academy_settings.logo.url }}" alt="Lizzie's Tech Digital Academy">{% endif %}</a>
+        <p>Practical digital skills for work, business, and the future.</p>
+      </div>
+      <div>
+        <h3>Explore</h3>
+        <a href="{% url 'course_list' %}">Courses</a>
+        <a href="{% url 'about' %}">About us</a>
+        <a href="{% url 'opportunities' %}">Opportunities</a>
+        <a href="{% url 'faq' %}">FAQ</a>
+        <a href="{% url 'contact' %}">Contact</a>
+      </div>
+      <div>
+        <h3>Contact</h3>
+        <a href="mailto:hello@lizziestechacademy.com">hello@lizziestechacademy.com</a>
+      </div>
+    </div>
+    <div class="shell footer-bottom"><span>&copy; {% now 'Y' %} Lizzie's Tech Digital Academy</span><span>Learn. Build. Grow.</span></div>
+  </footer>
+  <script>
+    const toggle = document.querySelector('[data-nav-toggle]');
+    const nav = document.querySelector('[data-nav]');
+    toggle?.addEventListener('click', () => {
+      const open = nav.classList.toggle('is-open');
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+  </script>
+</body>
+</html>
