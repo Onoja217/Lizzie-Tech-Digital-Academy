@@ -82,7 +82,7 @@ class AcademyPageTests(TestCase):
     def test_authenticated_user_can_enrol(self):
         user = User.objects.create_user(username='student', email='student@example.com', password='StrongPass!2026')
         self.client.login(username='student', password='StrongPass!2026')
-        response = self.client.get(reverse('course_enroll', args=[self.course.slug]))
+        response = self.client.post(reverse('course_enroll', args=[self.course.slug]))
         self.assertRedirects(response, reverse('dashboard'))
         self.assertTrue(StudentEnrollment.objects.filter(student=user, course=self.course).exists())
 
@@ -100,3 +100,17 @@ class AcademyPageTests(TestCase):
             'message': 'Please send programme details.',
         })
         self.assertRedirects(response, reverse('contact'))
+
+    def test_course_enrolment_rejects_get_without_creating_record(self):
+        user = User.objects.create_user(username='get-student', password='StrongPass!2026')
+        self.client.login(username='get-student', password='StrongPass!2026')
+        response = self.client.get(reverse('course_enroll', args=[self.course.slug]))
+        self.assertEqual(response.status_code, 405)
+        self.assertFalse(StudentEnrollment.objects.filter(student=user, course=self.course).exists())
+
+    def test_course_enrolment_accepts_post(self):
+        user = User.objects.create_user(username='post-student', password='StrongPass!2026')
+        self.client.login(username='post-student', password='StrongPass!2026')
+        response = self.client.post(reverse('course_enroll', args=[self.course.slug]))
+        self.assertRedirects(response, reverse('dashboard'))
+        self.assertTrue(StudentEnrollment.objects.filter(student=user, course=self.course).exists())
