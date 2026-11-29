@@ -250,3 +250,55 @@ class AcademyPageTests(TestCase):
         response = self.client.get(reverse('course_material_download', args=[material.pk]))
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response['Location'], '/media/course-materials/private-guide.pdf')
+
+
+    def test_student_cannot_access_materials_for_another_course(self):
+        other_course = Course.objects.create(
+            title='Graphic Design',
+            slug='graphic-design',
+            category='Creative',
+            short_description='Design fundamentals.',
+            description='Learn design.',
+            duration='5 weeks',
+        )
+        material = CourseMaterial.objects.create(
+            course=other_course,
+            title='Design Workbook',
+            external_url='https://learning.example.org/design-workbook',
+        )
+        student = User.objects.create_user(username='cross-course-student', password='StrongPass!2026')
+        StudentEnrollment.objects.create(
+            student=student,
+            course=self.course,
+            status=StudentEnrollment.Status.ACTIVE,
+        )
+        self.client.login(username='cross-course-student', password='StrongPass!2026')
+
+        self.assertEqual(
+            self.client.get(reverse('course_materials', args=[other_course.slug])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(reverse('course_material_download', args=[material.pk])).status_code,
+            404,
+        )
+
+    def test_staff_can_access_course_materials_without_student_enrolment(self):
+        material = CourseMaterial.objects.create(
+            course=self.course,
+            title='Instructor Notes',
+            external_url='https://learning.example.org/instructor-notes',
+        )
+        staff = User.objects.create_user(
+            username='academy-staff',
+            password='StrongPass!2026',
+            is_staff=True,
+        )
+        self.client.login(username='academy-staff', password='StrongPass!2026')
+
+        response = self.client.get(reverse('course_materials', args=[self.course.slug]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, material.title)
+        download = self.client.get(reverse('course_material_download', args=[material.pk]))
+        self.assertEqual(download.status_code, 302)
+        self.assertEqual(download['Location'], material.external_url)
