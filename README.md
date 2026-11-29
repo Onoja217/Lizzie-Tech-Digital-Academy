@@ -34,6 +34,8 @@ Configure these variables in `.env`:
 - `DJANGO_SECURE_HSTS_SECONDS`
 - `DJANGO_EMAIL_BACKEND` and SMTP credentials for email delivery
 - `DJANGO_DEFAULT_FROM_EMAIL`
+- Password recovery is available at the sign-in page and requires working SMTP configuration.
+- Login attempts are protected by database-backed django-axes lockouts; run migrations after adding or upgrading django-axes.
 
 ## Database
 
