@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.mail import EmailMessage
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
+from django.db.models import Q
 from urllib.parse import urlsplit
 from django.views.decorators.http import require_POST
 
@@ -129,7 +130,9 @@ def course_materials(request, slug):
     course = get_object_or_404(Course, slug=slug, published=True)
     if not _has_course_material_access(request.user, course):
         raise Http404
-    materials = CourseMaterial.objects.filter(course=course).order_by('order', 'title')
+    materials = CourseMaterial.objects.filter(course=course).filter(
+        Q(file__gt='') | Q(external_url__startswith='https://')
+    ).order_by('order', 'title')
     return render(request, 'core/course_materials.html', {
         'course': course,
         'materials': materials,
