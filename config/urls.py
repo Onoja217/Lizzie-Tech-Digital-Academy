@@ -17,7 +17,10 @@ Including another URLconf
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.views import (
+    LoginView, LogoutView, PasswordResetView, PasswordResetDoneView,
+    PasswordResetConfirmView, PasswordResetCompleteView,
+)
 from django.contrib.sitemaps.views import sitemap
 
 from core.sitemaps import CourseSitemap
@@ -37,6 +40,34 @@ urlpatterns = [
     path('register/', views.register, name='register'),
     path('login/', LoginView.as_view(template_name='core/login.html'), name='login'),
     path('logout/', LogoutView.as_view(), name='logout'),
+    path(
+        'password-reset/',
+        PasswordResetView.as_view(
+            template_name='core/password_reset_form.html',
+            email_template_name='core/password_reset_email.html',
+            subject_template_name='core/password_reset_subject.txt',
+            success_url='/password-reset/done/',
+        ),
+        name='password_reset',
+    ),
+    path(
+        'password-reset/done/',
+        PasswordResetDoneView.as_view(template_name='core/password_reset_done.html'),
+        name='password_reset_done',
+    ),
+    path(
+        'reset/<uidb64>/<token>/',
+        PasswordResetConfirmView.as_view(
+            template_name='core/password_reset_confirm.html',
+            success_url='/reset/complete/',
+        ),
+        name='password_reset_confirm',
+    ),
+    path(
+        'reset/complete/',
+        PasswordResetCompleteView.as_view(template_name='core/password_reset_complete.html'),
+        name='password_reset_complete',
+    ),
     path('dashboard/', views.dashboard, name='dashboard'),
     path('profile/', views.profile, name='profile'),
     path('courses/<slug:slug>/enroll/', views.enroll, name='course_enroll'),
