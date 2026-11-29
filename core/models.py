@@ -171,3 +171,18 @@ class Enrollment(models.Model):
 
     def __str__(self):
         return f'{self.name} - {self.course.title}'
+
+
+class ContactMessage(models.Model):
+    name = models.CharField(max_length=120)
+    email = models.EmailField()
+    subject = models.CharField(max_length=160)
+    message = models.TextField()
+    email_delivered = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.subject} — {self.name}'
