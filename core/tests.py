@@ -104,7 +104,7 @@ class AcademyPageTests(TestCase):
         self.assertRedirects(response, reverse('contact'))
         enquiry = ContactMessage.objects.get(email='grace@example.com')
         self.assertEqual(enquiry.subject, 'Course information')
-        self.assertTrue(enquiry.email_delivered)
+        self.assertTrue(enquiry.notification_accepted)
 
     @patch('core.views.EmailMessage.send', side_effect=OSError('SMTP unavailable'))
     def test_contact_submission_is_saved_when_email_fails(self, mocked_send):
@@ -116,7 +116,7 @@ class AcademyPageTests(TestCase):
         })
         self.assertRedirects(response, reverse('contact'))
         enquiry = ContactMessage.objects.get(email='grace@example.com')
-        self.assertFalse(enquiry.email_delivered)
+        self.assertFalse(enquiry.notification_accepted)
         self.assertEqual(ContactMessage.objects.count(), 1)
 
     def test_dashboard_only_shows_current_students_enrolments(self):
