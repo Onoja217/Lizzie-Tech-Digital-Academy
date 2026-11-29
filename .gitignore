@@ -6,4 +6,7 @@ __pycache__/
 !.env.example
 staticfiles/
 media/
+staticfiles/
+pages-dist/
+.wrangler/
 *.sqlite3
