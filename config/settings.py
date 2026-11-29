@@ -8,16 +8,18 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
-DEBUG = os.getenv('DJANGO_DEBUG', 'True').lower() in {'1', 'true', 'yes'}
+DEBUG = os.getenv('DJANGO_DEBUG', 'False').lower() in {'1', 'true', 'yes'}
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
     if not DEBUG:
         raise ImproperlyConfigured('DJANGO_SECRET_KEY must be set when DEBUG is disabled.')
     SECRET_KEY = 'local-only-insecure-development-key-do-not-use-in-production'
 
-raw_allowed_hosts = os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
-if not DEBUG and not raw_allowed_hosts.strip():
-    raise ImproperlyConfigured('DJANGO_ALLOWED_HOSTS must be configured in production.')
+raw_allowed_hosts = os.getenv('DJANGO_ALLOWED_HOSTS')
+if not DEBUG and not raw_allowed_hosts:
+    raise ImproperlyConfigured('DJANGO_ALLOWED_HOSTS must be explicitly configured when DEBUG is disabled.')
+if DEBUG and not raw_allowed_hosts:
+    raw_allowed_hosts = 'localhost,127.0.0.1'
 ALLOWED_HOSTS = [
     host.strip()
     for host in (raw_allowed_hosts + ',' + os.getenv('DJANGO_ADDITIONAL_HOSTS', '')).split(',')
@@ -54,6 +56,8 @@ TEMPLATES = [{
 WSGI_APPLICATION = 'config.wsgi.application'
 
 DATABASE_URL = os.getenv('DATABASE_URL')
+if not DEBUG and not DATABASE_URL:
+    raise ImproperlyConfigured('DATABASE_URL must point to a persistent database when DEBUG is disabled.')
 if DATABASE_URL:
     DATABASES = {'default': dj_database_url.parse(DATABASE_URL, conn_max_age=600, conn_health_checks=True)}
 else:
