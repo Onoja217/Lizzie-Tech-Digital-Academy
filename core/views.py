@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import os
 
@@ -78,7 +79,7 @@ def register(request):
             if selected_course:
                 StudentEnrollment.objects.get_or_create(student=user, course=selected_course)
             token = signing.dumps(
-                {'user_id': user.pk, 'email': user.email},
+                {'user_id': user.pk, 'email_hash': hashlib.sha256(user.email.lower().encode()).hexdigest()},
                 salt='core.email-verification',
             )
             verification_url = request.build_absolute_uri(
@@ -143,7 +144,10 @@ def resend_verification(request):
 def verify_email(request, token):
     try:
         payload = signing.loads(token, salt='core.email-verification', max_age=86400)
-        user = User.objects.get(pk=payload['user_id'], email=payload['email'])
+        user = User.objects.get(pk=payload['user_id'])
+        expected_email_hash = hashlib.sha256(user.email.lower().encode()).hexdigest()
+        if payload.get('email_hash') != expected_email_hash:
+            raise signing.BadSignature('Verification address changed.')
     except (signing.BadSignature, signing.SignatureExpired, User.DoesNotExist, KeyError, TypeError):
         messages.error(request, 'That verification link is invalid or has expired. Request a new link to continue.')
         return redirect('resend_verification')
