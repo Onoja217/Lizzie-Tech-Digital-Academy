@@ -50,5 +50,7 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
       - name: Apply migrations
         run: python manage.py migrate --noinput
+      - name: Create shared cache table
+        run: python manage.py createcachetable django_cache
       - name: Run tests
         run: python manage.py test --verbosity 2
