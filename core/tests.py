@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.core import signing
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -67,7 +68,8 @@ class AcademyPageTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse('login'), response.url)
 
-    def test_registration_creates_student_and_profile(self):
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_registration_creates_inactive_student_and_sends_verification(self):
         response = self.client.post(reverse('register'), {
             'full_name': 'Ada Lovelace',
             'email': 'ada.student@example.com',
@@ -76,10 +78,58 @@ class AcademyPageTests(TestCase):
             'password1': 'StrongStudentPass!2026',
             'password2': 'StrongStudentPass!2026',
         })
-        self.assertRedirects(response, reverse('dashboard'))
+        self.assertRedirects(response, reverse('verification_sent'))
         user = User.objects.get(email='ada.student@example.com')
+        self.assertFalse(user.is_active)
         self.assertTrue(hasattr(user, 'academy_profile'))
         self.assertTrue(StudentEnrollment.objects.filter(student=user, course=self.course).exists())
+        from django.core import mail
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('/verify-email/', mail.outbox[0].body)
+
+    def test_email_verification_activates_account_and_link_cannot_be_reused(self):
+        user = User.objects.create_user(
+            username='verify@example.com',
+            email='verify@example.com',
+            password='StrongStudentPass!2026',
+            is_active=False,
+        )
+        token = signing.dumps(
+            {'user_id': user.pk, 'email': user.email},
+            salt='core.email-verification',
+        )
+        response = self.client.get(reverse('verify_email', kwargs={'token': token}))
+        self.assertRedirects(response, reverse('dashboard'))
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
+        self.assertEqual(self.client.get(reverse('dashboard')).status_code, 200)
+
+        repeated = self.client.get(reverse('verify_email', kwargs={'token': token}))
+        self.assertRedirects(repeated, reverse('login'))
+
+    def test_invalid_email_verification_token_does_not_activate_account(self):
+        user = User.objects.create_user(
+            username='invalid-verify@example.com',
+            email='invalid-verify@example.com',
+            password='StrongStudentPass!2026',
+            is_active=False,
+        )
+        response = self.client.get(reverse('verify_email', kwargs={'token': 'tampered-token'}))
+        self.assertRedirects(response, reverse('resend_verification'))
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+
+    @override_settings(CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}})
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_registration_is_rate_limited_per_ip(self):
+        for index in range(6):
+            response = self.client.post(reverse('register'), {
+                'full_name': 'Rate Limited Student',
+                'email': f'rate-limit-{index}@example.com',
+                'password1': 'StrongStudentPass!2026',
+                'password2': 'StrongStudentPass!2026',
+            })
+        self.assertEqual(response.status_code, 403)
 
     def test_authenticated_user_can_enrol(self):
         user = User.objects.create_user(username='student', email='student@example.com', password='StrongPass!2026')
