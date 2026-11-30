@@ -1,8 +1,15 @@
 import logging
 import os
 
+from django.conf import settings
+from django.core import signing
+from django.core.mail import send_mail
+from django.urls import reverse
+from django_ratelimit.decorators import ratelimit
+
 from django.contrib import messages
 from django.contrib.auth import login
+from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.core.mail import EmailMessage
 from django.http import Http404, HttpResponse, HttpResponseRedirect
@@ -11,7 +18,7 @@ from django.db.models import Q
 from urllib.parse import urlsplit
 from django.views.decorators.http import require_POST
 
-from .forms import ContactForm, EnrollmentForm, ProfileForm, RegistrationForm
+from .forms import ContactForm, EnrollmentForm, ProfileForm, RegistrationForm, VerificationResendForm
 from .models import Announcement, ContactMessage, Course, CourseMaterial, Instructor, StudentEnrollment, StudentProfile
 
 logger = logging.getLogger(__name__)
@@ -43,6 +50,7 @@ def course_list(request):
     })
 
 
+@ratelimit(key='ip', rate='5/h', method='POST', block=True)
 def course_detail(request, slug):
     course = get_object_or_404(Course, slug=slug, published=True)
     if request.method == 'POST':
@@ -58,6 +66,7 @@ def course_detail(request, slug):
     return render(request, 'core/course_detail.html', {'course': course, 'form': form})
 
 
+@ratelimit(key='ip', rate='5/h', method='POST', block=True)
 def register(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
@@ -68,12 +77,86 @@ def register(request):
             selected_course = form.cleaned_data.get('course')
             if selected_course:
                 StudentEnrollment.objects.get_or_create(student=user, course=selected_course)
-            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-            messages.success(request, "Welcome to Lizzie's Tech Digital Academy.")
-            return redirect('dashboard')
+            token = signing.dumps(
+                {'user_id': user.pk, 'email': user.email},
+                salt='core.email-verification',
+            )
+            verification_url = request.build_absolute_uri(
+                reverse('verify_email', kwargs={'token': token})
+            )
+            try:
+                send_mail(
+                    "Verify your Lizzie's Tech Digital Academy account",
+                    f"Hello {user.first_name},\n\nVerify your email within 24 hours by opening this link:\n{verification_url}\n\nIf you did not create this account, you can ignore this message.",
+                    settings.DEFAULT_FROM_EMAIL,
+                    [user.email],
+                    fail_silently=False,
+                )
+            except Exception:
+                logger.exception('Verification email could not be sent for user %s.', user.pk)
+                messages.error(request, 'Your account was created but the verification email could not be sent. Please request a new link.')
+                return redirect('resend_verification')
+            messages.success(request, 'Account created. Check your email for a verification link before signing in.')
+            return redirect('verification_sent')
     else:
         form = RegistrationForm()
     return render(request, 'core/register.html', {'form': form})
+
+
+@login_required
+def verification_sent(request):
+    return render(request, 'core/verification_sent.html')
+
+
+@ratelimit(key='ip', rate='3/h', method='POST', block=True)
+def resend_verification(request):
+    if request.method == 'POST':
+        form = VerificationResendForm(request.POST)
+        if form.is_valid():
+            email = form.cleaned_data['email']
+            user = User.objects.filter(email__iexact=email, is_active=False).first()
+            if user:
+                token = signing.dumps(
+                    {'user_id': user.pk, 'email': user.email},
+                    salt='core.email-verification',
+                )
+                verification_url = request.build_absolute_uri(
+                    reverse('verify_email', kwargs={'token': token})
+                )
+                try:
+                    send_mail(
+                        "Verify your Lizzie's Tech Digital Academy account",
+                        f"Open this link within 24 hours to verify your account:\n{verification_url}",
+                        settings.DEFAULT_FROM_EMAIL,
+                        [user.email],
+                        fail_silently=False,
+                    )
+                except Exception:
+                    logger.exception('Verification resend failed for user %s.', user.pk)
+            messages.success(request, 'If an unverified account matches that address, a new verification email has been sent.')
+            return redirect('resend_verification')
+    else:
+        form = VerificationResendForm()
+    return render(request, 'core/resend_verification.html', {'form': form})
+
+
+def verify_email(request, token):
+    try:
+        payload = signing.loads(token, salt='core.email-verification', max_age=86400)
+        user = User.objects.get(pk=payload['user_id'], email=payload['email'])
+    except (signing.BadSignature, signing.SignatureExpired, User.DoesNotExist, KeyError, TypeError):
+        messages.error(request, 'That verification link is invalid or has expired. Request a new link to continue.')
+        return redirect('resend_verification')
+
+    if user.is_active:
+        messages.info(request, 'This email address has already been verified. Please sign in.')
+        return redirect('login')
+
+    user.is_active = True
+    user.save(update_fields=['is_active'])
+    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+    messages.success(request, "Your email is verified. Welcome to Lizzie's Tech Digital Academy.")
+    return redirect('dashboard')
 
 
 @login_required
@@ -183,6 +266,7 @@ def about(request):
     return render(request, 'core/about.html', {'instructors': Instructor.objects.all()})
 
 
+@ratelimit(key='ip', rate='5/h', method='POST', block=True)
 def contact(request):
     if request.method == 'POST':
         form = ContactForm(request.POST)
