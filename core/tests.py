@@ -113,6 +113,30 @@ class AcademyPageTests(TestCase):
         repeated = self.client.get(reverse('verify_email', kwargs={'token': token}))
         self.assertRedirects(repeated, reverse('login'))
 
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_resend_verification_is_generic_and_sends_signed_link(self):
+        user = User.objects.create_user(
+            username='resend@example.com',
+            email='resend@example.com',
+            password='StrongStudentPass!2026',
+            is_active=False,
+        )
+        response = self.client.post(reverse('resend_verification'), {'email': user.email})
+        self.assertRedirects(response, reverse('resend_verification'))
+        from django.core import mail
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('/verify-email/', mail.outbox[0].body)
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+
+        response_unknown = self.client.post(
+            reverse('resend_verification'),
+            {'email': 'unknown-resend@example.com'},
+        )
+        self.assertRedirects(response_unknown, reverse('resend_verification'))
+        self.assertContains(self.client.get(reverse('resend_verification')), 'Resend verification email')
+        self.assertEqual(len(mail.outbox), 1)
+
     def test_invalid_email_verification_token_does_not_activate_account(self):
         user = User.objects.create_user(
             username='invalid-verify@example.com',
