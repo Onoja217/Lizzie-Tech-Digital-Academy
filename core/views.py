@@ -104,7 +104,6 @@ def register(request):
     return render(request, 'core/register.html', {'form': form})
 
 
-@login_required
 def verification_sent(request):
     return render(request, 'core/verification_sent.html')
 
@@ -118,7 +117,7 @@ def resend_verification(request):
             user = User.objects.filter(email__iexact=email, is_active=False).first()
             if user:
                 token = signing.dumps(
-                    {'user_id': user.pk, 'email': user.email},
+                    {'user_id': user.pk, 'email_hash': hashlib.sha256(user.email.lower().encode()).hexdigest()},
                     salt='core.email-verification',
                 )
                 verification_url = request.build_absolute_uri(
@@ -163,6 +162,7 @@ def verify_email(request, token):
     return redirect('dashboard')
 
 
+@login_required
 @login_required
 def dashboard(request):
     profile, _ = StudentProfile.objects.get_or_create(user=request.user)
