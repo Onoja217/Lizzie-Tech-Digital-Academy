@@ -1,13 +1,10 @@
-import os
-
-from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
 from core.models import Course, Instructor
 
 
 class Command(BaseCommand):
-    help = 'Seed academy courses and configure the primary administrator.'
+    help = 'Seed the initial academy instructor and course catalogue.'
 
     def handle(self, *args, **options):
         instructor, _ = Instructor.objects.get_or_create(
@@ -28,7 +25,7 @@ class Command(BaseCommand):
         )
 
         for title, slug, category, short_description, outcomes, duration in programmes:
-            Course.objects.update_or_create(
+            Course.objects.get_or_create(
                 slug=slug,
                 defaults={
                     'title': title,
@@ -44,15 +41,5 @@ class Command(BaseCommand):
                     'published': True,
                 },
             )
-
-        admin_email = os.getenv('ADMIN_EMAIL', 'lizziestechdigitalacademy@gmail.com')
-        admin_password = os.getenv('ADMIN_PASSWORD')
-        if admin_password:
-            user, _ = User.objects.update_or_create(
-                username=admin_email,
-                defaults={'email': admin_email, 'is_staff': True, 'is_superuser': True, 'is_active': True},
-            )
-            user.set_password(admin_password)
-            user.save()
 
         self.stdout.write(self.style.SUCCESS('Academy data seeded successfully.'))

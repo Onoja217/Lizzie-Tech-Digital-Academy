@@ -19,9 +19,15 @@ services:
         value: https://lizzie-tech-digital-academy.onrender.com,https://lizziestechdigitalacademy.pages.dev
       - key: DJANGO_SECURE_SSL_REDIRECT
         value: true
-      - key: ADMIN_EMAIL
-        value: lizziestechdigitalacademy@gmail.com
-      - key: ADMIN_PASSWORD
+      - key: SITE_BASE_URL
+        value: https://lizzie-tech-digital-academy.onrender.com
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
         sync: false
       - key: DATABASE_URL
         fromDatabase:

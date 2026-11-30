@@ -1,0 +1,3 @@
+{% extends 'core/base.html' %}
+{% block title %}Verify your email | Lizzie's Tech Digital Academy{% endblock %}
+{% block content %}<section class="section"><div class="shell account-form"><h1>Check your email</h1><p>We sent a verification link to the email address you registered with. Open it within 24 hours to activate your account.</p><p>Didn’t receive it? <a href="{% url 'resend_verification' %}">Request another verification email</a>.</p></div></section>{% endblock %}

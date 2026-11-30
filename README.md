@@ -34,10 +34,12 @@ Configure these variables in `.env`:
 - `DJANGO_SECURE_HSTS_SECONDS`
 - `DJANGO_EMAIL_BACKEND` and SMTP credentials for email delivery
 - `DJANGO_DEFAULT_FROM_EMAIL`
+- Password recovery is available at the sign-in page and requires working SMTP configuration.
+- Login attempts are protected by database-backed django-axes lockouts; run migrations after adding or upgrading django-axes.
 
 ## Database
 
-SQLite is used by default for local development. For PostgreSQL, set `DATABASE_URL` in the deployment environment and update `DATABASES` in `config/settings.py` or provide a settings adapter appropriate to the hosting platform.
+SQLite is used by default for local development. Production requires PostgreSQL through `DATABASE_URL`. The deployment configuration must point to a persistent database; do not use an expiring/free database for live student records.
 
 ## Tests
 
@@ -54,7 +56,7 @@ python manage.py check --deploy
 - Configure HTTPS, HSTS, secure cookies, and hostnames.
 - Configure SMTP and the academy's verified contact address.
 - Replace starter course content only with approved academy information.
-- Run migrations and collect static files.
+- Collect static files during build. Run database migrations as a separate, controlled release operation after a verified backup and before application code that depends on the new schema is served. See [Production deployment](docs/production-deployment.md).
 - Use a production WSGI/ASGI server and reverse proxy.
 
 ## Content rules

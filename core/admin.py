@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Announcement, Course, CourseMaterial, Enrollment, Instructor, Lesson, MediaAsset, SiteSettings, StudentEnrollment, StudentProfile
+from .models import Announcement, ContactMessage, Course, CourseMaterial, Enrollment, Instructor, Lesson, MediaAsset, SiteSettings, StudentEnrollment, StudentProfile
 
 
 @admin.register(SiteSettings)
@@ -65,3 +65,11 @@ class EnrollmentAdmin(admin.ModelAdmin):
     list_filter = ('course',)
     search_fields = ('name', 'email', 'phone')
     readonly_fields = ('created_at',)
+
+
+@admin.register(ContactMessage)
+class ContactMessageAdmin(admin.ModelAdmin):
+    list_display = ('subject', 'name', 'email', 'notification_accepted', 'created_at')
+    list_filter = ('notification_accepted', 'created_at')
+    search_fields = ('subject', 'name', 'email', 'message')
+    readonly_fields = ('name', 'email', 'subject', 'message', 'created_at', 'notification_accepted')
