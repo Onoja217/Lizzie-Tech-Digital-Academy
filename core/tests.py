@@ -2,13 +2,18 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core import signing
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import ContactMessage, Course, CourseMaterial, Enrollment, Instructor, StudentEnrollment
 
 
+@override_settings(CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}})
 class AcademyPageTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
     @classmethod
     def setUpTestData(cls):
         cls.instructor = Instructor.objects.create(
