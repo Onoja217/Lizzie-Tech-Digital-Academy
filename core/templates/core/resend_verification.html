@@ -1,0 +1,3 @@
+{% extends 'core/base.html' %}
+{% block title %}Resend verification | Lizzie's Tech Digital Academy{% endblock %}
+{% block content %}<section class="section"><div class="shell account-form"><h1>Resend verification email</h1><p>Enter the email address used to register. If an unverified account matches it, we’ll send a new link.</p><form method="post">{% csrf_token %}{{ form.as_p }}<button class="button button-gold" type="submit">Send verification link</button></form></div></section>{% endblock %}
