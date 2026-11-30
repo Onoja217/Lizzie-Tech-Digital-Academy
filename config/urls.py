@@ -24,6 +24,7 @@ from django.contrib.auth.views import (
 from django.contrib.sitemaps.views import sitemap
 
 from core.sitemaps import CourseSitemap
+from django_ratelimit.decorators import ratelimit
 
 sitemaps = {'courses': CourseSitemap}
 from django.urls import path
@@ -38,16 +39,19 @@ urlpatterns = [
     path('about/', views.about, name='about'),
     path('contact/', views.contact, name='contact'),
     path('register/', views.register, name='register'),
+    path('verify-email/<str:token>/', views.verify_email, name='verify_email'),
+    path('verification-sent/', views.verification_sent, name='verification_sent'),
+    path('resend-verification/', views.resend_verification, name='resend_verification'),
     path('login/', LoginView.as_view(template_name='core/login.html'), name='login'),
     path('logout/', LogoutView.as_view(), name='logout'),
     path(
         'password-reset/',
-        PasswordResetView.as_view(
+        ratelimit(key='ip', rate='5/h', method='POST', block=True)(PasswordResetView.as_view(
             template_name='core/password_reset_form.html',
             email_template_name='core/password_reset_email.html',
             subject_template_name='core/password_reset_subject.txt',
             success_url='/password-reset/done/',
-        ),
+        )),
         name='password_reset',
     ),
     path(
