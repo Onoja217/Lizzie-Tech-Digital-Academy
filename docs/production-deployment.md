@@ -41,7 +41,9 @@ Do not enable HSTS preload or include-subdomains until every affected hostname i
 - Create and test a non-production R2 bucket.
 - Confirm the chosen production database's backup retention and complete a restore drill.
 - Establish a controlled migration runner and release rollback procedure.
-- Add registration/contact-form abuse controls, operational monitoring, and audit logging.
+- Verify email ownership before activating student accounts.
+- Confirm database-backed rate limits for registration, contact, course enquiries, and password reset.
+- Add operational monitoring and audit logging.
 - Verify the academy's official domain, contact details, policies, course descriptions, and all public claims with the owner.
 - Obtain an independent security review before removing Draft status or merging.
 
@@ -54,3 +56,13 @@ Do not enable HSTS preload or include-subdomains until every affected hostname i
 - Keep the reset email generic: the public response does not disclose whether an email address has an account.
 - Verify that the configured proxy forwards the real client IP correctly before relying on IP-based lockout behavior. Do not trust arbitrary client-supplied forwarding headers; configure trusted proxy handling at the hosting layer.
 - Login throttling does not rate-limit registration or contact submissions. Add edge/WAF or shared-backend rate limiting and spam controls for those public forms before broad public launch.
+
+
+## Email verification and public endpoint protection
+
+- New registrations create inactive accounts. The user must open the signed verification link within 24 hours before the account becomes active; a used link cannot activate an account twice.
+- Verification email delivery requires configured SMTP. If delivery fails, the account remains inactive and the user can request a new link. The resend endpoint returns a generic response to avoid account enumeration.
+- Public registration, contact, course enquiry, password-reset, and verification-resend POST requests use IP-based django-ratelimit limits. Django uses the PostgreSQL-backed django_cache table so counters are shared across application workers.
+- Create the cache table during release preparation with `python manage.py createcachetable django_cache` after the database is available and before deploying this code. CI creates it before running tests.
+- Configure the hosting proxy to provide the real client IP safely. Do not trust arbitrary forwarded headers. For higher-volume production traffic, add Cloudflare WAF rate-limiting rules as a second layer.
+- Rate-limit thresholds are initial conservative defaults and should be reviewed against legitimate signup and enquiry patterns before launch.
