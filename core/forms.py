@@ -45,6 +45,7 @@ class RegistrationForm(UserCreationForm):
         user.last_name = parts[1] if len(parts) > 1 else ''
         user.email = self.cleaned_data['email'].lower()
         user.username = self.cleaned_data['email'].lower()
+        user.is_active = False
         if commit:
             user.save()
             StudentProfile.objects.update_or_create(
@@ -52,6 +53,10 @@ class RegistrationForm(UserCreationForm):
                 defaults={'phone': self.cleaned_data['phone']},
             )
         return user
+
+
+class VerificationResendForm(forms.Form):
+    email = forms.EmailField()
 
 
 class ProfileForm(forms.ModelForm):
