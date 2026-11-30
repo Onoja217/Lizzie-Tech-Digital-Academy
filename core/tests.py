@@ -1,3 +1,4 @@
+import hashlib
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
@@ -100,7 +101,7 @@ class AcademyPageTests(TestCase):
             is_active=False,
         )
         token = signing.dumps(
-            {'user_id': user.pk, 'email': user.email},
+            {'user_id': user.pk, 'email_hash': hashlib.sha256(user.email.lower().encode()).hexdigest()},
             salt='core.email-verification',
         )
         response = self.client.get(reverse('verify_email', kwargs={'token': token}))
